@@ -3377,7 +3377,13 @@ function loadAll(){
   }
   render();
 }
-function cacheLocal(tab){ localStorage.setItem(KEYS[tab], JSON.stringify(data[tab])); }
+function cacheLocal(tab){
+  try{
+    localStorage.setItem(KEYS[tab], JSON.stringify(data[tab]));
+  }catch(e){
+    console.warn('로컬 캐시 저장 실패(용량 초과 등) - Firebase 저장에는 영향 없음:', e.message);
+  }
+}
 
 function seedInitial(){
   const now = Date.now();
