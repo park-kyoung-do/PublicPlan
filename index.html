@@ -232,6 +232,7 @@
     <button class="tab-btn" data-tab="instructors" data-cat="hame_cat" onclick="setTab('instructors')">👨‍🏫 강사 관리</button>
     <button class="tab-btn" data-tab="budget" data-cat="hame_cat" onclick="setTab('budget')">💰 예산 정리</button>
     <button class="tab-btn" data-tab="unitcost" data-cat="project_cat" onclick="setTab('unitcost')">🗂 프로젝트 관리</button>
+    <button class="tab-btn" data-tab="csrKits" data-cat="project_cat" onclick="setTab('csrKits')">🎁 CSR 키트</button>
     <button class="tab-btn" data-tab="bizProjects" data-cat="bote_cat" onclick="setTab('bizProjects')">🏢 사업개요</button>
     <button class="tab-btn" data-tab="expenseChecklist" data-cat="bote_cat" onclick="setTab('expenseChecklist')">✅ 체크리스트</button>
     <button class="tab-btn" data-tab="expenseProposals" data-cat="bote_cat" onclick="setTab('expenseProposals')">📝 품의서</button>
@@ -629,6 +630,54 @@
     <div class="modal-actions">
       <button class="btn secondary" onclick="closeModal('serviceContracts')">취소</button>
       <button class="btn" id="sc_saveBtn" onclick="saveServiceContract()">저장하고 발급</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CSR 키트 모달 ===== -->
+<div class="overlay" id="overlay-csrKits">
+  <div class="modal" style="max-width:760px;">
+    <h2 id="modalTitle-csrKits">CSR 키트 작성</h2>
+    <input type="hidden" id="ck_editId">
+    <div class="field"><label>키트명</label><input id="ck_name" placeholder="예: 어린이 환경교육 키트"></div>
+    <div class="field"><label>과목 (직접 입력, 예: 목공 · 공예 · 요리)</label><input id="ck_subject" list="ck_subjectList" placeholder="이미 입력한 과목은 목록에서 선택할 수 있어요"><datalist id="ck_subjectList"></datalist></div>
+    <div class="field"><label>활동 내용</label><textarea id="ck_activity" style="min-height:90px;" placeholder="키트로 진행하는 활동 내용을 적어주세요"></textarea></div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <div class="field" style="flex:1; min-width:140px;"><label>난이도</label>
+        <select id="ck_difficulty"><option value="0">선택 안 함</option><option value="1">1단계</option><option value="2">2단계</option><option value="3">3단계</option><option value="4">4단계</option><option value="5">5단계</option></select></div>
+      <div class="field" style="flex:1; min-width:140px;"><label>봉사 시간</label><input id="ck_hours" placeholder="예: 2시간"></div>
+      <div class="field" style="flex:2; min-width:200px;"><label>배분 대상</label><input id="ck_target" placeholder="예: 지역아동센터 아동 30명"></div>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <div class="field" style="flex:1; min-width:180px;"><label>키트 단가 - 내부 (원)</label><input id="ck_priceInternal" type="number" min="0" placeholder="예: 8000"></div>
+      <div class="field" style="flex:1; min-width:180px;"><label>키트 단가 - 외부 (원)</label><input id="ck_priceExternal" type="number" min="0" placeholder="예: 12000"></div>
+    </div>
+
+    <div class="field">
+      <label>재료 사진 <span style="font-weight:400; color:var(--mist); font-size:12px;">(10개 내외, 사진마다 재료명 입력 · 1MB 미만 자동 압축)</span></label>
+      <input type="file" id="ck_matFiles" accept="image/*" multiple onchange="addCsrPhotos('mat', this)">
+      <div id="ck_matPaste" tabindex="0" style="margin-top:6px; border:1px dashed var(--line); border-radius:4px; padding:8px 10px; font-size:12px; color:var(--mist); cursor:text;">여기 클릭하고 이미지 붙여넣기(Ctrl+V) 가능</div>
+      <div id="ck_matStatus" style="margin-top:4px; font-size:12px;"></div>
+      <div id="ck_matBody" style="display:flex; flex-wrap:wrap; gap:10px; margin-top:8px;"></div>
+    </div>
+
+    <div class="field">
+      <label>완성 사진 <span style="font-weight:400; color:var(--mist); font-size:12px;">(2장)</span></label>
+      <input type="file" id="ck_finFiles" accept="image/*" multiple onchange="addCsrPhotos('fin', this)">
+      <div id="ck_finPaste" tabindex="0" style="margin-top:6px; border:1px dashed var(--line); border-radius:4px; padding:8px 10px; font-size:12px; color:var(--mist); cursor:text;">여기 클릭하고 이미지 붙여넣기(Ctrl+V) 가능</div>
+      <div id="ck_finStatus" style="margin-top:4px; font-size:12px;"></div>
+      <div id="ck_finBody" style="display:flex; flex-wrap:wrap; gap:10px; margin-top:8px;"></div>
+    </div>
+
+    <div class="field">
+      <label>📁 OneDrive 폴더 링크 (선택)</label>
+      <div id="ck_linksBody"></div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeModal('csrKits')">취소</button>
+      <button class="btn" id="ck_saveBtn" onclick="saveCsrKit()">저장</button>
     </div>
   </div>
 </div>
@@ -1686,6 +1735,7 @@
             <label style="display:flex; align-items:center; gap:8px; font-size:13.5px;"><input type="checkbox" class="re_tab" value="serviceContracts" style="width:auto;"> 📜 계약서</label>
             <label style="display:flex; align-items:center; gap:8px; font-size:13.5px;"><input type="checkbox" class="re_tab" value="expenseChecklist" style="width:auto;"> ✅ 체크리스트</label>
             <label style="display:flex; align-items:center; gap:8px; font-size:13.5px;"><input type="checkbox" class="re_tab" value="vendors" style="width:auto;"> 🏭 업체 리스트</label>
+            <label style="display:flex; align-items:center; gap:8px; font-size:13.5px;"><input type="checkbox" class="re_tab" value="csrKits" style="width:auto;"> 🎁 CSR 키트</label>
             <label style="display:flex; align-items:center; gap:8px; font-size:13.5px;"><input type="checkbox" class="re_tab" value="expenseProposals" style="width:auto;"> 📝 품의서</label>
             <label style="display:flex; align-items:center; gap:8px; font-size:13.5px;"><input type="checkbox" class="re_tab" value="expenseResolutions" style="width:auto;"> 💵 지출결의서</label>
           </div>
@@ -1700,8 +1750,8 @@
 </div>
 
 <script>
-const KEYS = { contract:'gongplan_contracts_v1', docs:'gongplan_docs_v1', cert:'gongplan_certs_v1', employ:'gongplan_employ_v1', employees:'gongplan_employees_v1', official:'gongplan_official_v1', buildings:'gongplan_buildings_v1', lease:'gongplan_lease_v1', renewal:'gongplan_renewal_v1', tenants:'gongplan_tenants_v1', subdelegation:'gongplan_subdelegation_v1', movein:'gongplan_movein_v1', instructors:'gongplan_instructors_v1', receipts:'gongplan_receipts_v1', empReceipts:'gongplan_empreceipts_v1', salaryReceipts:'gongplan_salaryreceipts_v1', career:'gongplan_career_v1', rules:'gongplan_rules_v1', budget:'gongplan_budget_v1', budgetAllocations:'gongplan_budgetalloc_v1', unitCostProjects:'gongplan_ucproj_v1', unitCostPurchases:'gongplan_ucpurch_v1', unitCostWorktime:'gongplan_ucwork_v1', notionConfirmations:'gongplan_notionconfirm_v1', hiddenChecklistTasks:'gongplan_hiddentasks_v1', reviewNotices:'gongplan_reviewnotices_v1', meetingMinutes:'gongplan_meetingminutes_v1', expenseProposals:'gongplan_expenseproposals_v1', expenseResolutions:'gongplan_expenseresolutions_v1', bizProjects:'gongplan_bizprojects_v1', serviceContracts:'gongplan_servicecontracts_v1', vendors:'gongplan_vendors_v1' };
-let data = { contract:[], docs:[], cert:[], employ:[], employees:[], official:[], buildings:[], lease:[], renewal:[], tenants:[], subdelegation:[], movein:[], instructors:[], receipts:[], empReceipts:[], salaryReceipts:[], career:[], rules:[], budget:[], budgetAllocations:[], unitCostProjects:[], unitCostPurchases:[], unitCostWorktime:[], notionConfirmations:[], hiddenChecklistTasks:[], reviewNotices:[], meetingMinutes:[], expenseProposals:[], expenseResolutions:[], bizProjects:[], serviceContracts:[], vendors:[], settings:{ viewerMode:false, roles:[], allowedTabs:['contract','docs','cert','employ','leave','comp','workGP','workHM','official','employees','buildings','lease','renewal','tenants','subdelegation','movein','instructors','receipts','salaryReceipts','career','rules','budget','unitcost','reviewNotices','meetingMinutes','expenseProposals','expenseResolutions','bizProjects','serviceContracts','expenseChecklist','vendors'], company:{ name:'', ceo:'', address:'', bizNumber:'', issuerName:'', issuerPosition:'', hasSeal:false, hasLogo:false, hasLogo2:false } } };
+const KEYS = { contract:'gongplan_contracts_v1', docs:'gongplan_docs_v1', cert:'gongplan_certs_v1', employ:'gongplan_employ_v1', employees:'gongplan_employees_v1', official:'gongplan_official_v1', buildings:'gongplan_buildings_v1', lease:'gongplan_lease_v1', renewal:'gongplan_renewal_v1', tenants:'gongplan_tenants_v1', subdelegation:'gongplan_subdelegation_v1', movein:'gongplan_movein_v1', instructors:'gongplan_instructors_v1', receipts:'gongplan_receipts_v1', empReceipts:'gongplan_empreceipts_v1', salaryReceipts:'gongplan_salaryreceipts_v1', career:'gongplan_career_v1', rules:'gongplan_rules_v1', budget:'gongplan_budget_v1', budgetAllocations:'gongplan_budgetalloc_v1', unitCostProjects:'gongplan_ucproj_v1', unitCostPurchases:'gongplan_ucpurch_v1', unitCostWorktime:'gongplan_ucwork_v1', notionConfirmations:'gongplan_notionconfirm_v1', hiddenChecklistTasks:'gongplan_hiddentasks_v1', reviewNotices:'gongplan_reviewnotices_v1', meetingMinutes:'gongplan_meetingminutes_v1', expenseProposals:'gongplan_expenseproposals_v1', expenseResolutions:'gongplan_expenseresolutions_v1', bizProjects:'gongplan_bizprojects_v1', serviceContracts:'gongplan_servicecontracts_v1', vendors:'gongplan_vendors_v1', csrKits:'gongplan_csrkits_v1' };
+let data = { contract:[], docs:[], cert:[], employ:[], employees:[], official:[], buildings:[], lease:[], renewal:[], tenants:[], subdelegation:[], movein:[], instructors:[], receipts:[], empReceipts:[], salaryReceipts:[], career:[], rules:[], budget:[], budgetAllocations:[], unitCostProjects:[], unitCostPurchases:[], unitCostWorktime:[], notionConfirmations:[], hiddenChecklistTasks:[], reviewNotices:[], meetingMinutes:[], expenseProposals:[], expenseResolutions:[], bizProjects:[], serviceContracts:[], vendors:[], csrKits:[], settings:{ viewerMode:false, roles:[], allowedTabs:['contract','docs','cert','employ','leave','comp','workGP','workHM','official','employees','buildings','lease','renewal','tenants','subdelegation','movein','instructors','receipts','salaryReceipts','career','rules','budget','unitcost','reviewNotices','meetingMinutes','expenseProposals','expenseResolutions','bizProjects','serviceContracts','expenseChecklist','vendors','csrKits'], company:{ name:'', ceo:'', address:'', bizNumber:'', issuerName:'', issuerPosition:'', hasSeal:false, hasLogo:false, hasLogo2:false } } };
 let currentTab = 'contract';
 let currentCategory = 'docs_cat';
 const TAB_CATEGORY_MAP = {
@@ -1709,7 +1759,7 @@ const TAB_CATEGORY_MAP = {
   employ:'issue_cat', official:'issue_cat', career:'issue_cat',
   leave:'hr_cat', comp:'hr_cat', workGP:'hr_cat', workHM:'hr_cat', employees:'hr_cat', rules:'hr_cat',
   movein:'ibagu_cat', lease:'ibagu_cat', renewal:'ibagu_cat', buildings:'ibagu_cat', tenants:'ibagu_cat', subdelegation:'ibagu_cat', reviewNotices:'ibagu_cat', meetingMinutes:'ibagu_cat',
-  receipts:'hame_cat', salaryReceipts:'hame_cat', instructors:'hame_cat', budget:'hame_cat', unitcost:'project_cat', expenseProposals:'bote_cat', expenseResolutions:'bote_cat', bizProjects:'bote_cat', serviceContracts:'bote_cat', expenseChecklist:'bote_cat', vendors:'bote_cat'
+  receipts:'hame_cat', salaryReceipts:'hame_cat', instructors:'hame_cat', budget:'hame_cat', unitcost:'project_cat', expenseProposals:'bote_cat', expenseResolutions:'bote_cat', bizProjects:'bote_cat', serviceContracts:'bote_cat', expenseChecklist:'bote_cat', vendors:'bote_cat', csrKits:'project_cat'
 };
 
 function setCategory(cat){
@@ -2764,7 +2814,7 @@ async function saveSettings(){
 function applyRestrictions(){
   const loggedIn = sessionRole !== null;
   const restricted = isRestricted();
-  const allowed = restricted ? (currentRoleAllowedTabs || []) : ['contract','docs','cert','employ','leave','comp','workGP','workHM','official','employees','buildings','lease','renewal','tenants','subdelegation','movein','instructors','receipts','salaryReceipts','career','rules','budget','unitcost','reviewNotices','meetingMinutes','expenseProposals','expenseResolutions','bizProjects','serviceContracts','expenseChecklist','vendors'];
+  const allowed = restricted ? (currentRoleAllowedTabs || []) : ['contract','docs','cert','employ','leave','comp','workGP','workHM','official','employees','buildings','lease','renewal','tenants','subdelegation','movein','instructors','receipts','salaryReceipts','career','rules','budget','unitcost','reviewNotices','meetingMinutes','expenseProposals','expenseResolutions','bizProjects','serviceContracts','expenseChecklist','vendors','csrKits'];
 
   // 세부탭: 권한 + 현재 카테고리 둘 다 만족해야 보임
   document.querySelectorAll('#tabsBar .tab-btn').forEach(btn=>{
@@ -2835,7 +2885,7 @@ function ensureFirebaseAuth(){
     });
   });
 }
-const COLLECTIONS = { contract:'contracts', docs:'docs', cert:'certs', employ:'employment_certificates', employees:'employees', official:'official_docs', buildings:'buildings', lease:'lease_contracts', renewal:'renewal_requests', tenants:'tenants', subdelegation:'subdelegation_requests', movein:'movein_contracts', instructors:'instructors', receipts:'instructor_receipts', empReceipts:'employee_receipts', salaryReceipts:'instructor_salary_receipts', career:'career_certificates', rules:'company_rules', budget:'hamec_budget', budgetAllocations:'hamec_budget_allocations', unitCostProjects:'hamec_unitcost_projects', unitCostPurchases:'hamec_unitcost_purchases', unitCostWorktime:'hamec_unitcost_worktime', notionConfirmations:'gongplan_notion_confirmations', hiddenChecklistTasks:'gongplan_hidden_tasks', reviewNotices:'review_notices', meetingMinutes:'meeting_minutes', expenseProposals:'expense_proposals', expenseResolutions:'expense_resolutions', bizProjects:'biz_projects', serviceContracts:'service_contracts', vendors:'vendors' };
+const COLLECTIONS = { contract:'contracts', docs:'docs', cert:'certs', employ:'employment_certificates', employees:'employees', official:'official_docs', buildings:'buildings', lease:'lease_contracts', renewal:'renewal_requests', tenants:'tenants', subdelegation:'subdelegation_requests', movein:'movein_contracts', instructors:'instructors', receipts:'instructor_receipts', empReceipts:'employee_receipts', salaryReceipts:'instructor_salary_receipts', career:'career_certificates', rules:'company_rules', budget:'hamec_budget', budgetAllocations:'hamec_budget_allocations', unitCostProjects:'hamec_unitcost_projects', unitCostPurchases:'hamec_unitcost_purchases', unitCostWorktime:'hamec_unitcost_worktime', notionConfirmations:'gongplan_notion_confirmations', hiddenChecklistTasks:'gongplan_hidden_tasks', reviewNotices:'review_notices', meetingMinutes:'meeting_minutes', expenseProposals:'expense_proposals', expenseResolutions:'expense_resolutions', bizProjects:'biz_projects', serviceContracts:'service_contracts', vendors:'vendors', csrKits:'csr_kits' };
 
 function updateSyncStatus(msg){
   document.getElementById('syncStatus').textContent = msg || '';
@@ -3029,6 +3079,12 @@ async function initFirebaseSync(){
     render();
   }, err => { console.error(err); updateSyncStatus('🔴 업체 리스트 동기화 실패: ' + err.message); });
 
+  db.collection('csr_kits').onSnapshot(snap => {
+    data.csrKits = snap.docs.map(d => fixCsrKitItem(d.data()));
+    cacheLocal('csrKits');
+    render();
+  }, err => { console.error(err); updateSyncStatus('🔴 CSR 키트 동기화 실패: ' + err.message); });
+
   db.collection('employee_receipts').onSnapshot(snap => {
     data.empReceipts = snap.docs.map(d => fixEmpReceiptItem(d.data()));
     localStorage.setItem(KEYS.empReceipts, JSON.stringify(data.empReceipts));
@@ -3055,7 +3111,7 @@ async function initFirebaseSync(){
   db.collection('settings').doc('main').onSnapshot(snap => {
     if(snap.exists){
       data.settings = snap.data();
-      if(!Array.isArray(data.settings.allowedTabs)) data.settings.allowedTabs = ['contract','docs','cert','employ','leave','comp','workGP','workHM','official','employees','buildings','lease','renewal','tenants','subdelegation','movein','instructors','receipts','salaryReceipts','career','rules','budget','unitcost','reviewNotices','meetingMinutes','expenseProposals','expenseResolutions','bizProjects','serviceContracts','expenseChecklist','vendors'];
+      if(!Array.isArray(data.settings.allowedTabs)) data.settings.allowedTabs = ['contract','docs','cert','employ','leave','comp','workGP','workHM','official','employees','buildings','lease','renewal','tenants','subdelegation','movein','instructors','receipts','salaryReceipts','career','rules','budget','unitcost','reviewNotices','meetingMinutes','expenseProposals','expenseResolutions','bizProjects','serviceContracts','expenseChecklist','vendors','csrKits'];
       if(!data.settings.company) data.settings.company = { name:'', ceo:'', address:'', bizNumber:'', issuerName:'', issuerPosition:'', hasSeal:false, hasLogo:false, hasLogo2:false };
     }
     applyRestrictions();
@@ -3246,6 +3302,12 @@ function fixServiceContractItem(item){
     paymentItems:[], agreementPeriodText:'', contractDate:'', bizProjectId:'', proposalId:'', vendorId:'', updated:0, ...item
   };
 }
+function fixCsrKitItem(item){
+  const base = { name:'', subject:'', activity:'', difficulty:0, hours:'', target:'', priceInternal:0, priceExternal:0, materials:[], finished:[], links:[], updated:0, ...item };
+  if(!item.materials && Array.isArray(item.photos)) base.materials = item.photos;
+  if(!item.activity && item.description) base.activity = item.description;
+  return base;
+}
 function fixVendorItem(item){
   return { name:'', bizNumber:'', repName:'', address:'', contact:'', hasBizCert:false, hasBankCopy:false, updated:0, ...item };
 }
@@ -3322,7 +3384,7 @@ function fixEmployeeItem(item){
 }
 
 function migrateData(d){
-  if(!d) return { contract:[], docs:[], cert:[], employ:[], employees:[], official:[], buildings:[], lease:[], renewal:[], tenants:[], subdelegation:[], movein:[], instructors:[], receipts:[], empReceipts:[], salaryReceipts:[], career:[], rules:[], budget:[], budgetAllocations:[], unitCostProjects:[], unitCostPurchases:[], unitCostWorktime:[], notionConfirmations:[], hiddenChecklistTasks:[], reviewNotices:[], meetingMinutes:[], expenseProposals:[], expenseResolutions:[], bizProjects:[], serviceContracts:[], vendors:[] };
+  if(!d) return { contract:[], docs:[], cert:[], employ:[], employees:[], official:[], buildings:[], lease:[], renewal:[], tenants:[], subdelegation:[], movein:[], instructors:[], receipts:[], empReceipts:[], salaryReceipts:[], career:[], rules:[], budget:[], budgetAllocations:[], unitCostProjects:[], unitCostPurchases:[], unitCostWorktime:[], notionConfirmations:[], hiddenChecklistTasks:[], reviewNotices:[], meetingMinutes:[], expenseProposals:[], expenseResolutions:[], bizProjects:[], serviceContracts:[], vendors:[], csrKits:[] };
   d.contract = (d.contract||[]).map(fixContractItem);
   d.docs = (d.docs || d.education || []).map(fixDocItem);
   delete d.education;
@@ -3356,10 +3418,11 @@ function migrateData(d){
   d.bizProjects = (d.bizProjects||[]).map(fixBizProjectItem);
   d.serviceContracts = (d.serviceContracts||[]).map(fixServiceContractItem);
   d.vendors = (d.vendors||[]).map(fixVendorItem);
+  d.csrKits = (d.csrKits||[]).map(fixCsrKitItem);
   if(!d.settings || typeof d.settings !== 'object'){
-    d.settings = { viewerMode:false, allowedTabs:['contract','docs','cert','employ','leave','comp','workGP','workHM','official','employees','buildings','lease','renewal','tenants','subdelegation','movein','instructors','receipts','salaryReceipts','career','rules','budget','unitcost','reviewNotices','meetingMinutes','expenseProposals','expenseResolutions','bizProjects','serviceContracts','expenseChecklist','vendors'], company:{ name:'', ceo:'', address:'', bizNumber:'', issuerName:'', issuerPosition:'', hasSeal:false, hasLogo:false, hasLogo2:false } };
+    d.settings = { viewerMode:false, allowedTabs:['contract','docs','cert','employ','leave','comp','workGP','workHM','official','employees','buildings','lease','renewal','tenants','subdelegation','movein','instructors','receipts','salaryReceipts','career','rules','budget','unitcost','reviewNotices','meetingMinutes','expenseProposals','expenseResolutions','bizProjects','serviceContracts','expenseChecklist','vendors','csrKits'], company:{ name:'', ceo:'', address:'', bizNumber:'', issuerName:'', issuerPosition:'', hasSeal:false, hasLogo:false, hasLogo2:false } };
   }
-  if(!Array.isArray(d.settings.allowedTabs)) d.settings.allowedTabs = ['contract','docs','cert','employ','leave','comp','workGP','workHM','official','employees','buildings','lease','renewal','tenants','subdelegation','movein','instructors','receipts','salaryReceipts','career','rules','budget','unitcost','reviewNotices','meetingMinutes','expenseProposals','expenseResolutions','bizProjects','serviceContracts','expenseChecklist','vendors'];
+  if(!Array.isArray(d.settings.allowedTabs)) d.settings.allowedTabs = ['contract','docs','cert','employ','leave','comp','workGP','workHM','official','employees','buildings','lease','renewal','tenants','subdelegation','movein','instructors','receipts','salaryReceipts','career','rules','budget','unitcost','reviewNotices','meetingMinutes','expenseProposals','expenseResolutions','bizProjects','serviceContracts','expenseChecklist','vendors','csrKits'];
   d.settings.allowedTabs = d.settings.allowedTabs.map(t => t==='education' ? 'docs' : t);
   if(!Array.isArray(d.settings.roles)) d.settings.roles = [];
   if(!d.settings.company) d.settings.company = { name:'', ceo:'', address:'', bizNumber:'', issuerName:'', issuerPosition:'', hasSeal:false, hasLogo:false, hasLogo2:false };
@@ -3606,6 +3669,28 @@ function openModal(doc){
     document.getElementById('mm_photo2_current').innerHTML = (doc && doc.hasPhoto2) ? '등록된 사진 있음' : '등록된 사진 없음';
     renderAttendeesChecklist(doc ? doc.attendeeIds : []);
     document.getElementById('mm_contact').value = doc ? doc.contact : '';
+  } else if(tab==='csrKits'){
+    document.getElementById('modalTitle-csrKits').textContent = doc ? 'CSR 키트 수정' : 'CSR 키트 작성';
+    document.getElementById('ck_editId').value = doc ? doc.id : '';
+    document.getElementById('ck_name').value = doc ? doc.name : '';
+    document.getElementById('ck_subject').value = doc ? (doc.subject||'') : '';
+    document.getElementById('ck_subjectList').innerHTML = csrSubjects().map(v=>`<option value="${escapeHtml(v)}">`).join('');
+    document.getElementById('ck_activity').value = doc ? (doc.activity||'') : '';
+    document.getElementById('ck_difficulty').value = doc ? String(doc.difficulty||0) : '0';
+    document.getElementById('ck_hours').value = doc ? (doc.hours||'') : '';
+    document.getElementById('ck_target').value = doc ? (doc.target||'') : '';
+    document.getElementById('ck_priceInternal').value = doc && doc.priceInternal ? doc.priceInternal : '';
+    document.getElementById('ck_priceExternal').value = doc && doc.priceExternal ? doc.priceExternal : '';
+    csrState = {
+      material: doc ? JSON.parse(JSON.stringify(doc.materials||[])) : [],
+      finish: doc ? JSON.parse(JSON.stringify(doc.finished||[])) : [],
+      links: doc ? JSON.parse(JSON.stringify(doc.links||[])) : [],
+      removedSlots: []
+    };
+    ['ck_matFiles','ck_finFiles'].forEach(i=>document.getElementById(i).value='');
+    ['ck_matStatus','ck_finStatus'].forEach(i=>document.getElementById(i).innerHTML='');
+    renderCsrPhotos('mat'); renderCsrPhotos('fin'); renderCsrLinks();
+    setupCsrPasteZone();
   } else if(tab==='vendors'){
     document.getElementById('modalTitle-vendors').textContent = doc ? '업체 수정' : '업체 작성';
     document.getElementById('vd_editId').value = doc ? doc.id : '';
@@ -4534,6 +4619,306 @@ function updateBudgetTotalPreview(){
   const total = budgetItemsState.reduce((s,b) => s + (parseFloat(b.amount)||0), 0);
   const el = document.getElementById('bp_totalPreview');
   if(el) el.textContent = `총 예산: ₩${total.toLocaleString()}`;
+}
+
+// ===== CSR 키트 =====
+let csrState = { material:[], finish:[], links:[], removedSlots:[] };
+const CSR_MAX_DATAURL = 950000; // base64 길이 기준 (실제 파일 약 700KB, Firestore 1MB 한도 안쪽)
+const CSR_GROUPS = {
+  mat: { key:'material', files:'ck_matFiles', paste:'ck_matPaste', status:'ck_matStatus', body:'ck_matBody', max:15, label:'재료 사진' },
+  fin: { key:'finish',   files:'ck_finFiles', paste:'ck_finPaste', status:'ck_finStatus', body:'ck_finBody', max:2,  label:'완성 사진' }
+};
+
+// 1MB 미만이 될 때까지 해상도/화질을 단계적으로 줄여서 압축
+function compressUnderLimit(file){
+  return new Promise((resolve) => {
+    if(!file || !file.type || !file.type.startsWith('image/')){ resolve(null); return; }
+    const reader = new FileReader();
+    reader.onerror = () => resolve(null);
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve(null);
+      img.onload = () => {
+        let maxDim = 1600, quality = 0.8, out = null;
+        for(let attempt=0; attempt<14; attempt++){
+          let w = img.width, h = img.height;
+          if(w > maxDim || h > maxDim){
+            if(w >= h){ h = Math.round(h*maxDim/w); w = maxDim; } else { w = Math.round(w*maxDim/h); h = maxDim; }
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0,0,w,h);
+          ctx.drawImage(img,0,0,w,h);
+          out = c.toDataURL('image/jpeg', quality);
+          if(out.length <= CSR_MAX_DATAURL) break;
+          if(quality > 0.5) quality -= 0.1; else maxDim = Math.round(maxDim*0.8);
+        }
+        if(out.length > CSR_MAX_DATAURL){ resolve(null); return; }
+        const base = (file.name && file.name !== 'image.png') ? file.name.replace(/\.[^.]+$/,'') : ('paste-'+Date.now());
+        resolve({ name: base+'.jpg', type:'image/jpeg', dataUrl: out });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+async function pushCsrImageFiles(group, files){
+  const g = CSR_GROUPS[group];
+  const st = document.getElementById(g.status);
+  const arr = csrState[g.key];
+  let ok = 0, fail = 0, over = 0;
+  for(const f of files){
+    if(arr.length >= g.max){ over++; continue; }
+    if(st) st.innerHTML = '<span style="color:var(--mist);">압축 중...</span>';
+    const r = await compressUnderLimit(f);
+    if(!r){ fail++; continue; }
+    arr.push({ slotId:'ckp'+Date.now()+Math.random().toString(36).slice(2,6), fileName:r.name, fileType:r.type, dataUrl:r.dataUrl, description:'', isNew:true });
+    ok++;
+  }
+  renderCsrPhotos(group);
+  if(st) st.innerHTML = (ok ? `<span style="color:#2e7d32;">✓ ${ok}장 추가 (1MB 미만으로 자동 압축)</span> ` : '')
+    + (fail ? `<span style="color:var(--danger);">${fail}장은 이미지가 아니거나 압축에 실패했어요.</span> ` : '')
+    + (over ? `<span style="color:var(--danger);">${g.label}은 최대 ${g.max}장까지예요. ${over}장은 넣지 않았어요.</span>` : '');
+}
+function addCsrPhotos(group, inputEl){
+  const files = Array.from(inputEl.files);
+  pushCsrImageFiles(group, files).then(()=>{ inputEl.value=''; });
+}
+function setupCsrPasteZone(){
+  Object.keys(CSR_GROUPS).forEach(group => {
+    const el = document.getElementById(CSR_GROUPS[group].paste);
+    if(!el || el._pasteSetup) return;
+    el._pasteSetup = true;
+    el.addEventListener('paste', (e) => {
+      const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items;
+      if(!items) return;
+      const files = [];
+      for(const item of items){
+        if(item.type && item.type.startsWith('image/')){ const f = item.getAsFile(); if(f) files.push(f); }
+      }
+      if(files.length){ e.preventDefault(); pushCsrImageFiles(group, files); }
+    });
+  });
+}
+function renderCsrLinks(){
+  if(!csrState.links.length) csrState.links.push({url:''});
+  csrState.links = [csrState.links[0]];
+  const l = csrState.links[0];
+  document.getElementById('ck_linksBody').innerHTML = `
+    <input placeholder="OneDrive 폴더 주소 붙여넣기" value="${escapeHtml(l.url||'')}" oninput="csrState.links[0].url=this.value">`;
+}
+function renderCsrPhotos(group){
+  const g = CSR_GROUPS[group];
+  const el = document.getElementById(g.body);
+  const ph = group==='mat' ? '재료명' : '설명(선택)';
+  el.innerHTML = csrState[g.key].map((p,i)=>`
+    <div style="position:relative; width:110px;">
+      ${p.dataUrl
+        ? `<img src="${p.dataUrl}" style="width:110px; height:110px; object-fit:cover; border:1px solid var(--line); border-radius:4px;">`
+        : `<img data-csr-slot="${p.slotId}" data-csr-id="${escapeHtml(document.getElementById('ck_editId').value)}" style="width:110px; height:110px; object-fit:cover; border:1px solid var(--line); border-radius:4px; background:#eee;">`}
+      <input placeholder="${ph}" value="${escapeHtml(p.description||'')}" oninput="csrState.${g.key}[${i}].description=this.value" style="width:110px; font-size:11.5px; padding:3px 4px; margin-top:4px;">
+      <button type="button" onclick="removeCsrPhoto('${group}',${i})" style="position:absolute; top:-6px; right:-6px; background:var(--danger); color:#fff; border:none; border-radius:50%; width:20px; height:20px; cursor:pointer; font-size:12px; line-height:1;">×</button>
+    </div>`).join('');
+  loadCsrThumbs(el);
+}
+async function loadCsrThumbs(root){
+  const imgs = root.querySelectorAll('img[data-csr-slot]');
+  for(const img of imgs){
+    const b = await fetchFileBlob(img.dataset.csrId, img.dataset.csrSlot);
+    if(b && b.dataUrl) img.src = b.dataUrl;
+  }
+}
+function removeCsrPhoto(group, i){
+  const arr = csrState[CSR_GROUPS[group].key];
+  const p = arr[i];
+  if(p && !p.isNew) csrState.removedSlots.push(p.slotId);
+  arr.splice(i,1);
+  renderCsrPhotos(group);
+}
+
+async function saveCsrKit(){
+  const btn = document.getElementById('ck_saveBtn');
+  const name = document.getElementById('ck_name').value.trim();
+  if(!name){ alert('키트명을 입력해주세요.'); return; }
+  btn.disabled = true; btn.textContent = '저장 중...';
+  try{
+    const id = document.getElementById('ck_editId').value || ('ck-'+Date.now());
+    const savePhotos = async (arr) => {
+      const out = [];
+      for(const p of arr){
+        if(p.isNew){
+          const ok = await saveFileBlob(id, p.slotId, { name:p.fileName, type:p.fileType, dataUrl:p.dataUrl });
+          if(!ok) return null;
+        }
+        out.push({ slotId:p.slotId, fileName:p.fileName, fileType:p.fileType, description:(p.description||'').trim() });
+      }
+      return out;
+    };
+    const materials = await savePhotos(csrState.material); if(!materials) return;
+    const finished = await savePhotos(csrState.finish); if(!finished) return;
+    for(const slot of csrState.removedSlots) await deleteFileBlob(id, slot);
+    const doc = {
+      id, name,
+      subject: document.getElementById('ck_subject').value.trim(),
+      activity: document.getElementById('ck_activity').value.trim(),
+      difficulty: parseInt(document.getElementById('ck_difficulty').value,10) || 0,
+      hours: document.getElementById('ck_hours').value.trim(),
+      target: document.getElementById('ck_target').value.trim(),
+      priceInternal: parseFloat(document.getElementById('ck_priceInternal').value) || 0,
+      priceExternal: parseFloat(document.getElementById('ck_priceExternal').value) || 0,
+      materials, finished,
+      links: csrState.links.filter(l=>(l.url||'').trim()).map(l=>({url:l.url.trim()})),
+      updated: Date.now()
+    };
+    const idx = data.csrKits.findIndex(d=>d.id===id);
+    if(idx>=0) data.csrKits[idx]=doc; else data.csrKits.push(doc);
+    cacheLocal('csrKits');
+    const ok = await saveItemToFirestore('csrKits', doc);
+    if(!ok) return;
+    closeModal('csrKits');
+    render();
+  }catch(e){
+    console.error(e);
+    alert('저장 중 오류가 발생했어요: ' + e.message);
+  }finally{
+    btn.disabled = false; btn.textContent = '저장';
+  }
+}
+function normalizeCsrUrl(u){ return /^https?:\/\//i.test(u) ? u : 'https://' + u; }
+function csrDifficultyText(n){ return n ? '●'.repeat(n) + '○'.repeat(5-n) + '  ' + n + '단계' : '-'; }
+
+function csrSubjects(){ return [...new Set((data.csrKits||[]).map(d=>(d.subject||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')); }
+let csrShownItems = [];
+const csrSelected = new Set();
+function csrSelectedIds(){ return csrShownItems.map(d=>d.id).filter(id=>csrSelected.has(id)); }
+function updateCsrSelCount(){
+  const n = csrSelectedIds().length;
+  const el = document.getElementById('csrSelCount'); if(el) el.textContent = n;
+  const b = document.getElementById('csrSelPdfBtn'); if(b) b.disabled = n===0;
+}
+function toggleCsrSel(id, on){ if(on) csrSelected.add(id); else csrSelected.delete(id); updateCsrSelCount(); }
+function csrSelectAll(on){
+  csrShownItems.forEach(d=>{ if(on) csrSelected.add(d.id); else csrSelected.delete(d.id); });
+  document.querySelectorAll('.csr-sel-cb').forEach(cb=>cb.checked = on);
+  updateCsrSelCount();
+}
+function exportCsrSelectedPdf(){
+  const ids = csrSelectedIds();
+  if(!ids.length){ alert('내보낼 키트를 체크해주세요.'); return; }
+  exportCsrKitsPdf(ids);
+}
+function exportCsrExcel(){
+  if(typeof XLSX === 'undefined'){ alert('엑셀 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인해주세요.'); return; }
+  const mode = (document.getElementById('csrExcelPrice')||{}).value || 'both';
+  const selIds = csrSelectedIds();
+  const items = selIds.length ? csrShownItems.filter(d=>selIds.includes(d.id)) : csrShownItems;
+  if(!items.length){ alert('내보낼 키트가 없어요.'); return; }
+  const head = ['키트명','과목','난이도','봉사 시간','배분 대상'];
+  if(mode!=='external') head.push('내부 단가(원)');
+  if(mode!=='internal') head.push('외부 단가(원)');
+  head.push('활동 내용','재료 사진 수','완성 사진 수','OneDrive 폴더');
+  const rows = items.map(d=>{
+    const r = [d.name, d.subject||'', d.difficulty ? d.difficulty+'단계' : '', d.hours||'', d.target||''];
+    if(mode!=='external') r.push(d.priceInternal||'');
+    if(mode!=='internal') r.push(d.priceExternal||'');
+    r.push(d.activity||'', (d.materials||[]).length, (d.finished||[]).length, ((d.links||[])[0]||{}).url||'');
+    return r;
+  });
+  const ws = XLSX.utils.aoa_to_sheet([head, ...rows]);
+  const widths = {키트명:28,과목:10,난이도:8,'봉사 시간':10,'배분 대상':22,'내부 단가(원)':13,'외부 단가(원)':13,'활동 내용':50,'재료 사진 수':11,'완성 사진 수':11,'OneDrive 폴더':40};
+  ws['!cols'] = head.map(h=>({wch:widths[h]||12}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'CSR 키트');
+  XLSX.writeFile(wb, `CSR키트_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+// PDF 내보내기: 고정 디자인(밝은 카드형, A4 가로)에 내용·사진만 채움. 단가는 항상 외부 단가. 여러 개 선택하면 키트당 1장씩 한 파일로.
+const CSR_PDF_CSS = `
+    @page{ size:A4 landscape; margin:0; }
+    *{ box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    html,body{ margin:0; padding:0; }
+    body{ font-family:'Malgun Gothic','Noto Sans KR',sans-serif; color:#1a1a1a; background:#fff; }
+    .page{ width:1123px; height:794px; overflow:hidden; position:relative; background:#FBF8F1; padding:0 32px; page-break-after:always; break-after:page; }
+    .page:last-child{ page-break-after:auto; break-after:auto; }
+    .logoSlot{ background:#fff; border-radius:6px; padding:5px 10px; display:inline-flex; min-height:34px; min-width:50px; border:1px solid #d3dae4; } .logoSlot img{ height:28px; display:block; }
+    .on{ color:#F0C040; letter-spacing:3px; } .off{ color:rgba(128,140,160,.35); letter-spacing:3px; }
+    .chip{ display:inline-block; background:#F0C040; color:#0B2340; font-weight:800; font-size:12px; padding:4px 12px; border-radius:20px; }
+    h2{ margin:0 0 8px; font-size:14px; color:#0B2340; display:flex; align-items:center; gap:8px; }
+    h2:before{ content:''; width:5px; height:16px; background:#F0C040; border-radius:2px; }
+    h2 small{ font-weight:400; color:#8a96a8; font-size:11px; }
+    .mg{ display:grid; gap:6px; }
+    .mi{ aspect-ratio:1/1; border-radius:6px; overflow:hidden; border:1px solid #d3dae4; background:#f1f4f8; }
+    .mi img,.fi img{ width:100%; height:100%; object-fit:cover; display:block; }
+    .m,.f{ break-inside:avoid; min-width:0; } .mc{ font-size:10px; text-align:center; margin-top:2px; min-height:12px; color:#333; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .fg{ display:flex; gap:14px; } .f .mc{ font-size:11.5px; }
+    .fi{ border-radius:12px; overflow:hidden; border:3px solid #F0C040; background:#f1f4f8; width:262px; height:262px; } .f{ width:262px; }
+    .top{ height:104px; display:flex; align-items:center; justify-content:space-between; border-bottom:3px solid #0B2340; }
+    .top .t{ font-size:11px; letter-spacing:4px; color:#C99A2E; font-weight:800; }
+    .top h1{ margin:4px 0 0; font-size:30px; color:#0B2340; font-weight:800; display:flex; align-items:center; gap:14px; }
+    .tiles{ display:grid; grid-template-columns:1.1fr 1fr 1.6fr 1.2fr; gap:12px; margin-top:16px; }
+    .tile{ background:#fff; border-radius:10px; padding:10px 14px; box-shadow:0 1px 0 #e1d9c6, 0 0 0 1px #e8e1d0; }
+    .tile .k{ font-size:10px; letter-spacing:1px; color:#8a7a52; } .tile .v{ font-size:15px; font-weight:800; color:#0B2340; margin-top:3px; line-height:1.35; }
+    .tile.price{ background:#0B2340; box-shadow:none; } .tile.price .k{ color:#F0C040; } .tile.price .v{ color:#fff; font-size:22px; margin-top:0; }
+    .mid{ display:flex; gap:20px; margin-top:16px; align-items:flex-start; }
+    .midr{ flex:1; min-width:0; }
+    .act{ background:#fff; border-radius:12px; padding:14px 18px; font-size:12.5px; line-height:1.75; white-space:pre-wrap; overflow:hidden; height:262px; box-shadow:0 0 0 1px #e8e1d0; border-left:6px solid #F0C040; }
+    .mat{ margin-top:16px; background:#fff; border-radius:10px; padding:12px 16px; box-shadow:0 0 0 1px #e8e1d0; }
+`;
+function csrPdfPage(d, k, companyName){
+  const e = escapeHtml;
+  const mats = d.materials || [], fins = d.finished || [];
+  const cols = Math.max(10, mats.length);
+  const matHtml = mats.map((p,i)=>`<div class="m"><div class="mi"><img id="mat${k}_${i}"></div><div class="mc">${e(p.description||'')}</div></div>`).join('');
+  const finHtml = fins.map((p,i)=>`<div class="f"><div class="fi"><img id="fin${k}_${i}"></div>${p.description?`<div class="mc">${e(p.description)}</div>`:''}</div>`).join('');
+  const dots = d.difficulty ? '<span class="on">'+'●'.repeat(d.difficulty)+'</span><span class="off">'+'●'.repeat(5-d.difficulty)+'</span>' : '';
+  const diffText = d.difficulty ? d.difficulty+'단계' : '-';
+  const price = d.priceExternal ? d.priceExternal.toLocaleString()+'원' : '-';
+  return `<div class="page">
+    <div class="top"><div><div class="t">CSR KIT · ${e(companyName)}</div><h1>${e(d.name)} ${d.subject?`<span class="chip">${e(d.subject)}</span>`:''}</h1></div><div class="logoSlot"></div></div>
+    <div class="tiles">
+      <div class="tile"><div class="k">난이도</div><div class="v">${dots} ${diffText}</div></div>
+      <div class="tile"><div class="k">봉사 시간</div><div class="v">${e(d.hours||'-')}</div></div>
+      <div class="tile"><div class="k">배분 대상</div><div class="v">${e(d.target||'-')}</div></div>
+      <div class="tile price"><div class="k">단가</div><div class="v">${price}</div></div>
+    </div>
+    <div class="mid">
+      <div><h2>완성 사진</h2><div class="fg">${finHtml || '<div style="color:#999;font-size:12px;">완성 사진 없음</div>'}</div></div>
+      <div class="midr"><h2>활동 내용</h2><div class="act">${e(d.activity||'')}</div></div>
+    </div>
+    ${mats.length?`<div class="mat"><h2>재료 구성 <small>${mats.length}종</small></h2><div class="mg" style="grid-template-columns:repeat(${cols},1fr);">${matHtml}</div></div>`:''}
+  </div>`;
+}
+async function exportCsrKitsPdf(ids){
+  const kits = ids.map(id=>data.csrKits.find(x=>x.id===id)).filter(Boolean);
+  if(!kits.length) return;
+  const win = window.open('', '_blank');
+  if(!win){ alert('팝업이 차단됐어요. 팝업 허용 후 다시 눌러주세요.'); return; }
+  const company = (data.settings && data.settings.company) || {};
+  const companyName = company.name || '㈜공공플랜';
+  const title = kits.length===1 ? kits[0].name : `CSR 키트 ${kits.length}종`;
+  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>${CSR_PDF_CSS}</style></head><body>${kits.map((d,k)=>csrPdfPage(d,k,companyName)).join('')}</body></html>`);
+  win.document.close();
+  const loads = [];
+  const put = async (id, slotId, elId) => {
+    const b = await fetchFileBlob(id, slotId);
+    const im = win.document.getElementById(elId);
+    if(b && im){ loads.push(waitImgLoad(im)); im.src = b.dataUrl; }
+  };
+  const tasks = [];
+  kits.forEach((d,k)=>{
+    (d.materials||[]).forEach((p,i)=>tasks.push(put(d.id,p.slotId,`mat${k}_${i}`)));
+    (d.finished||[]).forEach((p,i)=>tasks.push(put(d.id,p.slotId,`fin${k}_${i}`)));
+  });
+  tasks.push((async()=>{
+    const lg = await fetchFileBlob('_company','logo');
+    if(!lg) return;
+    win.document.querySelectorAll('.logoSlot').forEach(slot=>{
+      const im = win.document.createElement('img'); loads.push(waitImgLoad(im)); im.src = lg.dataUrl; slot.appendChild(im);
+    });
+  })());
+  await Promise.all(tasks);
+  await Promise.all(loads);
+  win.focus(); win.print();
 }
 
 async function saveVendor(){
@@ -9360,7 +9745,7 @@ async function deleteItem(tab, id){
     }
     return;
   }
-  const slots = tab==='contract' ? ['contract','tax','cert'] : ['main'];
+  const slots = tab==='contract' ? ['contract','tax','cert'] : tab==='csrKits' ? [...((removed&&removed.materials)||[]),...((removed&&removed.finished)||[]),...((removed&&removed.photos)||[])].map(p=>p.slotId) : ['main'];
   await Promise.all(slots.map(slot => deleteFileBlob(id, slot)));
 }
 
@@ -9606,7 +9991,7 @@ function render(){
   let items = currentTab==='expenseChecklist' ? data.expenseProposals.slice() : data[currentTab].slice();
 
   items = items.filter(d=>{
-    const chipMatch = activeChip==='전체' || (currentTab==='contract' ? (d.categories||[]).includes(activeChip) : currentTab==='docs' ? expiryStatus(d)===activeChip : currentTab==='employ' ? d.name===activeChip : currentTab==='official' ? d.recipient===activeChip : currentTab==='receipts' ? d.level===activeChip : (d.kind===activeChip || d.issuer===activeChip));
+    const chipMatch = activeChip==='전체' || (currentTab==='contract' ? (d.categories||[]).includes(activeChip) : currentTab==='docs' ? expiryStatus(d)===activeChip : currentTab==='employ' ? d.name===activeChip : currentTab==='csrKits' ? d.subject===activeChip : currentTab==='official' ? d.recipient===activeChip : currentTab==='receipts' ? d.level===activeChip : (d.kind===activeChip || d.issuer===activeChip));
     let hay = '';
     if(currentTab==='contract') hay = [d.title,d.client,d.task,(d.categories||[]).join(' ')].join(' ');
     if(currentTab==='docs') hay = [d.name,d.notes].join(' ');
@@ -9619,6 +10004,7 @@ function render(){
     if(currentTab==='expenseProposals') hay = [d.docNo,d.projectName,d.totalDescription].join(' ');
     if(currentTab==='expenseChecklist') hay = [d.projectName,d.totalDescription].join(' ');
     if(currentTab==='vendors') hay = [d.name,d.repName,d.bizNumber].join(' ');
+    if(currentTab==='csrKits') hay = [d.name,d.subject,d.activity,d.target,d.hours].join(' ');
     if(currentTab==='bizProjects') hay = [d.name].join(' ');
     if(currentTab==='serviceContracts') hay = [d.title,d.counterpartyName].join(' ');
     if(currentTab==='expenseResolutions') hay = [d.docNo,d.subProject,d.payeeName].join(' ');
@@ -9712,7 +10098,7 @@ function render(){
     if(currentTab==='expenseProposals' || currentTab==='expenseChecklist'){
       if(sort==='name') return (a.projectName||'').localeCompare(b.projectName||'','ko');
     }
-    if(currentTab==='bizProjects' || currentTab==='vendors'){
+    if(currentTab==='bizProjects' || currentTab==='vendors' || currentTab==='csrKits'){
       if(sort==='name') return (a.name||'').localeCompare(b.name||'','ko');
     }
     if(currentTab==='serviceContracts'){
@@ -9934,6 +10320,36 @@ function render(){
         </table>
         </div>
       </div>` + '</div>';
+  } else if(currentTab==='csrKits'){
+    csrShownItems = items;
+    const csrToolbar = `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; max-width:1200px; margin:0 auto; padding:16px 32px 0; box-sizing:border-box;">
+      <button class="icon-btn" onclick="csrSelectAll(true)">☑ 전체 선택</button>
+      <button class="icon-btn" onclick="csrSelectAll(false)">☐ 선택 해제</button>
+      <button class="icon-btn" id="csrSelPdfBtn" onclick="exportCsrSelectedPdf()">📄 선택 PDF 내보내기 (<span id="csrSelCount">0</span>)</button>
+      <span style="width:1px; height:22px; background:var(--line); margin:0 6px;"></span>
+      <select id="csrExcelPrice" style="padding:4px 6px; font-size:12.5px;"><option value="both">엑셀 단가: 내부+외부</option><option value="internal">엑셀 단가: 내부만</option><option value="external">엑셀 단가: 외부만</option></select>
+      <button class="icon-btn" onclick="exportCsrExcel()">⬇ 엑셀 내보내기</button>
+    </div>`;
+    content.innerHTML = csrToolbar + '<div class="grid">' + items.map(d => `
+      <div class="card">
+        <label style="float:right; cursor:pointer;" title="PDF·엑셀 내보내기 선택"><input type="checkbox" class="csr-sel-cb" style="width:auto;" ${csrSelected.has(d.id)?'checked':''} onchange="toggleCsrSel('${d.id}',this.checked)"></label>
+        <h3>🎁 ${escapeHtml(d.name)}</h3>
+        ${d.subject ? `<div class="meta"><b>과목 : ${escapeHtml(d.subject)}</b></div>` : ''}
+        ${d.activity ? `<div class="meta" style="white-space:pre-wrap; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;">${escapeHtml(d.activity)}</div>` : ''}
+        <div class="meta">난이도 : ${d.difficulty ? d.difficulty + '단계' : '-'} · 봉사 ${escapeHtml(d.hours || '-')}</div>
+        <div class="meta">배분 대상 : ${escapeHtml(d.target || '-')}</div>
+        <div class="meta">단가 : 내부 ${d.priceInternal ? d.priceInternal.toLocaleString() + '원' : '-'} / 외부 ${d.priceExternal ? d.priceExternal.toLocaleString() + '원' : '-'}</div>
+        <div class="meta">재료 사진 ${(d.materials||[]).length}장 · 완성 사진 ${(d.finished||[]).length}장</div>
+        ${(d.finished||[]).length ? `<img data-csr-slot="${d.finished[0].slotId}" data-csr-id="${d.id}" style="width:150px; height:150px; object-fit:cover; border-radius:4px; margin-top:6px; background:#eee;">` : ''}
+        ${(d.links||[]).map(l=>`<a href="${escapeHtml(normalizeCsrUrl(l.url))}" target="_blank" rel="noopener" style="display:flex; align-items:center; gap:12px; background:var(--paper-2); border-radius:8px; padding:12px 14px; margin-top:8px; text-decoration:none; color:inherit; border:1px solid var(--line);"><span style="font-size:26px;">📁</span><span><div style="font-size:14px; font-weight:700;">OneDrive 폴더</div><div style="font-size:12px; color:var(--mist);">클릭해서 열기</div></span></a>`).join('')}
+        <div class="card-actions" style="flex-wrap:wrap;">
+          <button class="icon-btn" onclick="exportCsrKitsPdf(['${d.id}'])">📄 PDF</button>
+          ${!isRestricted() ? `<button class="icon-btn" onclick='openModal(${JSON.stringify(d).replace(/'/g,"&#39;")})'>수정</button>
+          <button class="icon-btn del" onclick="deleteItem('csrKits','${d.id}')">삭제</button>` : ''}
+        </div>
+      </div>`).join('') + '</div>';
+    loadCsrThumbs(content);
+    updateCsrSelCount();
   } else if(currentTab==='vendors'){
     content.innerHTML = '<div class="grid">' + items.map(d => `
       <div class="card">
@@ -10292,6 +10708,7 @@ function renderSortOptions(){
   if(currentTab==='expenseProposals') opts = [['recent','최근발급순'],['name','사업명순']];
   if(currentTab==='expenseChecklist') opts = [['recent','최근발급순'],['name','사업명순']];
   if(currentTab==='vendors') opts = [['recent','최근수정순'],['name','상호명순']];
+  if(currentTab==='csrKits') opts = [['recent','최근수정순'],['name','키트명순']];
   if(currentTab==='bizProjects') opts = [['recent','최근수정순'],['name','사업명순']];
   if(currentTab==='serviceContracts') opts = [['recent','최근발급순'],['name','제목순']];
   if(currentTab==='expenseResolutions') opts = [['recent','최근발급순'],['name','세부사업순']];
@@ -10322,6 +10739,7 @@ function renderChips(){
   if(currentTab==='official') vals = vals.concat([...new Set(data.official.map(d=>d.recipient).filter(Boolean))]);
   if(currentTab==='employ') vals = vals.concat([...new Set(data.employ.map(d=>d.name).filter(Boolean))]);
   if(currentTab==='receipts') vals = vals.concat(['기초','초급','중급','고급','토요 메이커']);
+  if(currentTab==='csrKits') vals = vals.concat(csrSubjects());
   chipEl.innerHTML = vals.map(v => {
     let label = v;
     if(currentTab==='cert'){ label = v==='cert'?'자격/인증': v==='award'?'수상': v==='agreement'?'협약': v==='전체'?'전체':'👤 '+v; }
@@ -10331,7 +10749,7 @@ function renderChips(){
     }
     if(currentTab==='docs'){ label = v==='soon'?'⚠ 임박(30일 이내)': v==='expired'?'❌ 만료됨': v==='none'?'기간 없음':'전체'; }
     if(currentTab==='employ' && v!=='전체'){ label = '👤 '+v; }
-    return `<div class="chip ${v===activeChip?'active':''}" onclick="setChip('${v}')">${label}</div>`;
+    return `<div class="chip ${v===activeChip?'active':''}" onclick="setChip('${String(v).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">${escapeHtml(label)}</div>`;
   }).join('');
 }
 function setChip(v){ activeChip = v; render(); }
