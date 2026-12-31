@@ -647,7 +647,7 @@
       <div class="field" style="flex:1; min-width:140px;"><label>난이도</label>
         <select id="ck_difficulty"><option value="0">선택 안 함</option><option value="1">1단계</option><option value="2">2단계</option><option value="3">3단계</option><option value="4">4단계</option><option value="5">5단계</option></select></div>
       <div class="field" style="flex:1; min-width:140px;"><label>봉사 시간</label><input id="ck_hours" placeholder="예: 2시간"></div>
-      <div class="field" style="flex:2; min-width:200px;"><label>배분 대상</label><input id="ck_target" placeholder="예: 지역아동센터 아동 30명"></div>
+      <div class="field" style="flex:2; min-width:200px;"><label>수혜 대상</label><input id="ck_target" placeholder="예: 지역아동센터 아동 30명"></div>
     </div>
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
       <div class="field" style="flex:1; min-width:180px;"><label>키트 단가 - 내부 (원)</label><input id="ck_priceInternal" type="number" min="0" placeholder="예: 8000"></div>
@@ -1762,9 +1762,14 @@ const TAB_CATEGORY_MAP = {
   receipts:'hame_cat', salaryReceipts:'hame_cat', instructors:'hame_cat', budget:'hame_cat', unitcost:'project_cat', expenseProposals:'bote_cat', expenseResolutions:'bote_cat', bizProjects:'bote_cat', serviceContracts:'bote_cat', expenseChecklist:'bote_cat', vendors:'bote_cat', csrKits:'project_cat'
 };
 
+// 제한 역할(뷰어/PIN 역할)이 쓸 수 있는 탭. 직원 관리는 개인정보라 제한 역할에는 항상 막음.
+function restrictedAllowedTabs(){
+  return (currentRoleAllowedTabs || []).filter(t => t !== 'employees');
+}
 function setCategory(cat){
   currentCategory = cat;
-  const firstTab = Object.keys(TAB_CATEGORY_MAP).find(t => TAB_CATEGORY_MAP[t] === cat);
+  const al = (sessionRole !== null && sessionRole !== 'admin') ? restrictedAllowedTabs() : null;
+  const firstTab = Object.keys(TAB_CATEGORY_MAP).find(t => TAB_CATEGORY_MAP[t] === cat && (!al || al.includes(t)));
   if(firstTab) setTab(firstTab);
 }
 let activeChip = '전체';
@@ -2039,7 +2044,7 @@ async function fetchLeaveEvents(){
   statusEl.style.display = 'block';
   statusEl.textContent = '🔄 구글캘린더에서 불러오는 중...';
 
-  const timeMin = new Date(year, 0, 1).toISOString();
+  const timeMin = new Date(Math.min(year, LEDGER_CARRY_START_YEAR), 0, 1).toISOString(); // 이월 계산을 위해 전년도 일정도 함께 불러옴
   const timeMax = new Date(year, 11, 31, 23, 59, 59).toISOString();
   const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events?key=${CALENDAR_API_KEY}&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&singleEvents=true&orderBy=startTime&maxResults=2500`;
 
@@ -2056,7 +2061,7 @@ async function fetchLeaveEvents(){
       description: ev.description || ''
     }));
     leaveLoaded = true;
-    statusEl.textContent = `🟢 ${year}년 일정 ${leaveEvents.length}건 불러옴`;
+    statusEl.textContent = `🟢 ${year}년 일정 ${leaveEvents.filter(e=>(e.start||'').slice(0,4)==String(year)).length}건 불러옴 (이월 계산용 ${Math.min(year,LEDGER_CARRY_START_YEAR)}년~)`;
   }catch(e){
     console.error(e);
     statusEl.textContent = '🔴 불러오기 실패: ' + e.message;
@@ -2105,7 +2110,7 @@ function buildAnnualLedgerForYear(emp, year){
     if(end && monthDate > end){ accrual.push(0); continue; }
     const monthsSinceHire = (year - hire.getFullYear())*12 + (m - hire.getMonth());
     if(monthsSinceHire < 0){ accrual.push(0); continue; }
-    accrual.push(1.25);
+    accrual.push(0);
   }
   const usage = new Array(12).fill(0);
   const usageDetails = Array.from({length:12}, () => []);
@@ -2130,6 +2135,29 @@ function buildAnnualLedgerForYear(emp, year){
     }
   });
   return { accrual, usage, usageDetails };
+}
+
+// ---- 이월(전년도 잔여 → 다음 해 시작 잔여) ----
+const LEDGER_CARRY_START_YEAR = 2026; // 이 해까지는 '연차 시작 잔여일수'를 시작값으로, 이후는 전년도 잔여를 이월
+function annualOpening(emp, year){
+  if(year <= LEDGER_CARRY_START_YEAR) return +(emp.openingBalance || 0);
+  return annualRemain(emp, year - 1);
+}
+function annualRemain(emp, year){
+  const l = buildAnnualLedgerForYear(emp, year);
+  const acc = l ? l.accrual.reduce((a,b)=>a+b,0) : 0;
+  const use = l ? l.usage.reduce((a,b)=>a+b,0) : 0;
+  return +(annualOpening(emp, year) + acc - use).toFixed(2);
+}
+function compOpening(emp, year){
+  if(year <= LEDGER_CARRY_START_YEAR) return 0;
+  return compRemain(emp, year - 1);
+}
+function compRemain(emp, year){
+  const l = buildCompLedgerForYear(emp, year);
+  const acc = l.accrual.reduce((a,b)=>a+b,0);
+  const use = l.usage.reduce((a,b)=>a+b,0);
+  return +(compOpening(emp, year) + acc - use).toFixed(2);
 }
 
 function extractYearFromTitle(title){
@@ -2304,8 +2332,11 @@ function openUnconfirmedEventsPopup(){
   document.getElementById('overlay-unconfirmedEvents').classList.add('open');
 }
 
+let employeesSynced = false; // Firebase에서 직원 최신 데이터를 한 번 받아왔는지 (옛 캐시로 팝업이 뜨는 것 방지)
 async function checkUnconfirmedEventsOnLogin(){
   if(!leaveLoaded) await fetchLeaveEvents();
+  for(let i=0; i<60 && !employeesSynced; i++) await new Promise(r => setTimeout(r, 100));
+  if(!employeesSynced) return; // 최신 데이터를 못 받았으면 잘못된 팝업을 띄우지 않음
   const groups = collectUnconfirmedEvents(new Date().getFullYear());
   if(groups.length > 0) openUnconfirmedEventsPopup();
 }
@@ -2431,13 +2462,14 @@ function renderCompLedgerTable(employees, year){
       accCells += `<td>${acc || '-'}</td>`;
       useCells += `<td>${use || '-'}</td>`;
     }
-    const remain = +(totalAcc - totalUse).toFixed(2);
+    const opening = compOpening(emp, year);
+    const remain = +(opening + totalAcc - totalUse).toFixed(2);
     html += `<tr>
       <td class="emp-name" rowspan="2">${escapeHtml(emp.name)}<br><span style="font-weight:400; font-size:11px; color:var(--mist);">${escapeHtml(emp.hireDate||'-')}</span></td>
       <td class="row-label type-annual">적립</td>
       ${accCells}
       <td><b>${totalAcc.toFixed(2)}</b></td>
-      <td rowspan="2" style="font-size:15px;"><b>${remain}</b></td>
+      <td rowspan="2" style="font-size:15px;"><b>${remain}</b><br><span style="font-size:11px; color:var(--mist);">이월 ${opening}</span></td>
     </tr>
     <tr>
       <td class="row-label type-subst">사용</td>
@@ -2493,13 +2525,14 @@ function renderAnnualLedgerTable(employees, year){
       const details = ledger && ledger.usageDetails ? ledger.usageDetails[m] : [];
       useCells += `<td>${use ? use : '-'}</td>`;
     }
-    const remain = +((emp.openingBalance||0) + totalAcc - totalUse).toFixed(2);
+    const opening = annualOpening(emp, year);
+    const remain = +(opening + totalAcc - totalUse).toFixed(2);
     html += `<tr>
       <td class="emp-name" rowspan="2">${escapeHtml(emp.name)}<br><span class="mono" style="font-weight:400; font-size:11px; color:var(--gold-deep);">${cycleLabel||'-'}</span><br><span style="font-weight:400; font-size:11px; color:var(--mist);">${escapeHtml(emp.hireDate||'-')}</span></td>
       <td class="row-label type-annual">발생</td>
       ${accCells}
       <td><b>${totalAcc.toFixed(2)}</b></td>
-      <td rowspan="2" style="font-size:15px;"><b>${remain}</b></td>
+      <td rowspan="2" style="font-size:15px;"><b>${remain}</b><br><span style="font-size:11px; color:var(--mist);">이월 ${opening}</span></td>
     </tr>
     <tr>
       <td class="row-label type-subst">사용</td>
@@ -2555,7 +2588,7 @@ function exportLeaveExcel(){
         totalAcc += acc; totalUse += use;
         row.push(acc, use);
       }
-      const remain = accLabel==='발생' ? +((emp.openingBalance||0)+totalAcc-totalUse).toFixed(2) : +(totalAcc-totalUse).toFixed(2);
+      const remain = accLabel==='발생' ? +(annualOpening(emp,year)+totalAcc-totalUse).toFixed(2) : +(compOpening(emp,year)+totalAcc-totalUse).toFixed(2);
       row.push(+totalAcc.toFixed(2), +totalUse.toFixed(2), remain);
       rows.push(row);
     });
@@ -2588,14 +2621,30 @@ function isRestricted(){
   return sessionRole !== null && sessionRole !== 'admin';
 }
 
-function doLogin(){
+// 로그인/로그아웃 때 이전 화면의 표·팝업·검색어·본인확인 상태가 남지 않도록 초기화
+function resetViewAfterAuth(){
+  document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'));
+  viewerVerifiedEmployeeId = null;
+  activeChip = '전체';
+  const si = document.getElementById('searchInput'); if(si) si.value = '';
+  ['leaveLedgerTable','leaveEmployeeFilter','workGrid','leaveStatus'].forEach(id => { const e = document.getElementById(id); if(e) e.style.display = 'none'; });
+  const al = isRestricted() ? restrictedAllowedTabs() : null;
+  const first = al ? (al.find(t => TAB_CATEGORY_MAP[t]) || 'contract') : 'contract';
+  currentCategory = TAB_CATEGORY_MAP[first] || 'docs_cat';
+  setTab(first);
+}
+
+let settingsLoaded = false; // 역할(PIN) 설정을 Firebase에서 받아왔는지
+async function doLogin(){
   const pin = prompt('PIN을 입력하세요');
   if(pin === null) return;
+  // 설정(역할 목록)이 아직 안 왔는데 로그인하면 역할 대신 예전 뷰어 PIN으로 잘못 로그인될 수 있어서 잠깐 기다림
+  for(let i=0; i<50 && !settingsLoaded; i++) await new Promise(r => setTimeout(r, 100));
   if(pin === getPin()){
     sessionRole = 'admin';
     currentRoleAllowedTabs = null;
     updateLoginUI();
-    render();
+    resetViewAfterAuth();
     checkUnconfirmedEventsOnLogin();
     return;
   }
@@ -2605,7 +2654,7 @@ function doLogin(){
     sessionRole = matched.id;
     currentRoleAllowedTabs = matched.allowedTabs || [];
     updateLoginUI();
-    render();
+    resetViewAfterAuth();
     return;
   }
   // 하위호환: 예전 단일 뷰어 PIN도 계속 지원
@@ -2613,7 +2662,7 @@ function doLogin(){
     sessionRole = 'viewer';
     currentRoleAllowedTabs = data.settings.allowedTabs;
     updateLoginUI();
-    render();
+    resetViewAfterAuth();
     return;
   }
   alert('PIN이 올바르지 않습니다.');
@@ -2624,7 +2673,7 @@ function doLogout(){
   currentRoleAllowedTabs = null;
   viewerVerifiedEmployeeId = null;
   updateLoginUI();
-  render();
+  resetViewAfterAuth();
 }
 
 function getCurrentRoleName(){
@@ -2814,7 +2863,7 @@ async function saveSettings(){
 function applyRestrictions(){
   const loggedIn = sessionRole !== null;
   const restricted = isRestricted();
-  const allowed = restricted ? (currentRoleAllowedTabs || []) : ['contract','docs','cert','employ','leave','comp','workGP','workHM','official','employees','buildings','lease','renewal','tenants','subdelegation','movein','instructors','receipts','salaryReceipts','career','rules','budget','unitcost','reviewNotices','meetingMinutes','expenseProposals','expenseResolutions','bizProjects','serviceContracts','expenseChecklist','vendors','csrKits'];
+  const allowed = restricted ? restrictedAllowedTabs() : ['contract','docs','cert','employ','leave','comp','workGP','workHM','official','employees','buildings','lease','renewal','tenants','subdelegation','movein','instructors','receipts','salaryReceipts','career','rules','budget','unitcost','reviewNotices','meetingMinutes','expenseProposals','expenseResolutions','bizProjects','serviceContracts','expenseChecklist','vendors','csrKits'];
 
   // 세부탭: 권한 + 현재 카테고리 둘 다 만족해야 보임
   document.querySelectorAll('#tabsBar .tab-btn').forEach(btn=>{
@@ -3105,10 +3154,15 @@ async function initFirebaseSync(){
   db.collection('employees').onSnapshot(snap => {
     data.employees = snap.docs.map(d => fixEmployeeItem(d.data()));
     localStorage.setItem(KEYS.employees, JSON.stringify(data.employees));
+    employeesSynced = true;
     renderEmployeeList();
+    render(); // 직원 데이터(확인 체크·이월 등)가 바뀌면 연차/대체휴무 표도 최신으로
+    const ueOv = document.getElementById('overlay-unconfirmedEvents');
+    if(ueOv && ueOv.classList.contains('open')) renderUnconfirmedEventsPopup();
   }, err => { console.error(err); });
 
   db.collection('settings').doc('main').onSnapshot(snap => {
+    settingsLoaded = true;
     if(snap.exists){
       data.settings = snap.data();
       if(!Array.isArray(data.settings.allowedTabs)) data.settings.allowedTabs = ['contract','docs','cert','employ','leave','comp','workGP','workHM','official','employees','buildings','lease','renewal','tenants','subdelegation','movein','instructors','receipts','salaryReceipts','career','rules','budget','unitcost','reviewNotices','meetingMinutes','expenseProposals','expenseResolutions','bizProjects','serviceContracts','expenseChecklist','vendors','csrKits'];
@@ -3470,6 +3524,14 @@ function seedInitial(){
 }
 
 function setTab(tab){
+  if(isRestricted()){
+    const al = restrictedAllowedTabs();
+    if(!al.includes(tab)){
+      const fb = al.find(t => TAB_CATEGORY_MAP[t] === TAB_CATEGORY_MAP[tab]) || al.find(t => TAB_CATEGORY_MAP[t]);
+      if(!fb) return;
+      tab = fb;
+    }
+  }
   currentTab = tab;
   currentCategory = TAB_CATEGORY_MAP[tab] || currentCategory;
   activeChip = '전체';
@@ -4814,7 +4876,7 @@ function exportCsrExcel(){
   const selIds = csrSelectedIds();
   const items = selIds.length ? csrShownItems.filter(d=>selIds.includes(d.id)) : csrShownItems;
   if(!items.length){ alert('내보낼 키트가 없어요.'); return; }
-  const head = ['키트명','과목','난이도','봉사 시간','배분 대상'];
+  const head = ['키트명','과목','난이도','봉사 시간','수혜 대상'];
   if(mode!=='external') head.push('내부 단가(원)');
   if(mode!=='internal') head.push('외부 단가(원)');
   head.push('활동 내용','재료 사진 수','완성 사진 수','OneDrive 폴더');
@@ -4826,7 +4888,7 @@ function exportCsrExcel(){
     return r;
   });
   const ws = XLSX.utils.aoa_to_sheet([head, ...rows]);
-  const widths = {키트명:28,과목:10,난이도:8,'봉사 시간':10,'배분 대상':22,'내부 단가(원)':13,'외부 단가(원)':13,'활동 내용':50,'재료 사진 수':11,'완성 사진 수':11,'OneDrive 폴더':40};
+  const widths = {키트명:28,과목:10,난이도:8,'봉사 시간':10,'수혜 대상':22,'내부 단가(원)':13,'외부 단가(원)':13,'활동 내용':50,'재료 사진 수':11,'완성 사진 수':11,'OneDrive 폴더':40};
   ws['!cols'] = head.map(h=>({wch:widths[h]||12}));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'CSR 키트');
@@ -4878,7 +4940,7 @@ function csrPdfPage(d, k, companyName){
     <div class="tiles">
       <div class="tile"><div class="k">난이도</div><div class="v">${dots} ${diffText}</div></div>
       <div class="tile"><div class="k">봉사 시간</div><div class="v">${e(d.hours||'-')}</div></div>
-      <div class="tile"><div class="k">배분 대상</div><div class="v">${e(d.target||'-')}</div></div>
+      <div class="tile"><div class="k">수혜 대상</div><div class="v">${e(d.target||'-')}</div></div>
       <div class="tile price"><div class="k">단가</div><div class="v">${price}</div></div>
     </div>
     <div class="mid">
@@ -10334,12 +10396,14 @@ function render(){
       <div class="card">
         <label style="float:right; cursor:pointer;" title="PDF·엑셀 내보내기 선택"><input type="checkbox" class="csr-sel-cb" style="width:auto;" ${csrSelected.has(d.id)?'checked':''} onchange="toggleCsrSel('${d.id}',this.checked)"></label>
         <h3>🎁 ${escapeHtml(d.name)}</h3>
+        <div style="display:flex; flex-direction:column; gap:3px; line-height:1.45;">
         ${d.subject ? `<div class="meta"><b>과목 : ${escapeHtml(d.subject)}</b></div>` : ''}
         ${d.activity ? `<div class="meta" style="white-space:pre-wrap; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;">${escapeHtml(d.activity)}</div>` : ''}
         <div class="meta">난이도 : ${d.difficulty ? d.difficulty + '단계' : '-'} · 봉사 ${escapeHtml(d.hours || '-')}</div>
-        <div class="meta">배분 대상 : ${escapeHtml(d.target || '-')}</div>
+        <div class="meta">수혜 대상 : ${escapeHtml(d.target || '-')}</div>
         <div class="meta">단가 : 내부 ${d.priceInternal ? d.priceInternal.toLocaleString() + '원' : '-'} / 외부 ${d.priceExternal ? d.priceExternal.toLocaleString() + '원' : '-'}</div>
         <div class="meta">재료 사진 ${(d.materials||[]).length}장 · 완성 사진 ${(d.finished||[]).length}장</div>
+        </div>
         ${(d.finished||[]).length ? `<img data-csr-slot="${d.finished[0].slotId}" data-csr-id="${d.id}" style="width:150px; height:150px; object-fit:cover; border-radius:4px; margin-top:6px; background:#eee;">` : ''}
         ${(d.links||[]).map(l=>`<a href="${escapeHtml(normalizeCsrUrl(l.url))}" target="_blank" rel="noopener" style="display:flex; align-items:center; gap:12px; background:var(--paper-2); border-radius:8px; padding:12px 14px; margin-top:8px; text-decoration:none; color:inherit; border:1px solid var(--line);"><span style="font-size:26px;">📁</span><span><div style="font-size:14px; font-weight:700;">OneDrive 폴더</div><div style="font-size:12px; color:var(--mist);">클릭해서 열기</div></span></a>`).join('')}
         <div class="card-actions" style="flex-wrap:wrap;">
