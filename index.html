@@ -2118,7 +2118,9 @@ function buildAnnualLedgerForYear(emp, year){
     const matched = findEmployeesByEvent(ev.title);
     if(!matched.some(e => e.id === emp.id)) return;
     if(classifyEventType(ev.title) !== 'annual' || !ev.start) return;
-    const titleYear = extractYearFromTitle(ev.title);
+    let titleYear = extractYearFromTitle(ev.title);
+    // 이월이 있으므로: 2027년 이후 날짜의 일정에 '26년'처럼 지난 연도가 적혀 있어도 실제 날짜(2027년 1월)에 사용으로 잡는다
+    if(titleYear && titleYear < parseInt(ev.start.slice(0,4), 10) && parseInt(ev.start.slice(0,4), 10) > LEDGER_CARRY_START_YEAR) titleYear = null;
     let evYear, evMonth;
     if(titleYear){
       evYear = titleYear;
@@ -2227,7 +2229,9 @@ function buildCompLedgerForYear(emp, year){
     const type = classifyEventType(ev.title);
     if(type !== 'overtime' && type !== 'comp') return;
 
-    const titleYear = extractYearFromTitle(ev.title);
+    let titleYear = extractYearFromTitle(ev.title);
+    // 이월이 있으므로: 2027년 이후 날짜의 일정에 '26년'처럼 지난 연도가 적혀 있어도 실제 날짜(2027년 1월)에 사용으로 잡는다
+    if(titleYear && titleYear < parseInt(ev.start.slice(0,4), 10) && parseInt(ev.start.slice(0,4), 10) > LEDGER_CARRY_START_YEAR) titleYear = null;
     let evYear, evMonth;
     if(titleYear){
       evYear = titleYear;
